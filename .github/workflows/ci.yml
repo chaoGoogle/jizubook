@@ -25,5 +25,10 @@ jobs:
       - name: Run tests
         run: bun test
 
-      - name: Build
+      - name: Build FlipBook Library
         run: bun run build
+
+      - name: Frontend Typecheck & Build
+        run: |
+          bun run frontend:typecheck
+          bun run frontend:build

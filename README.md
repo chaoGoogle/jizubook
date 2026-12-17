@@ -1,127 +1,128 @@
-# jizubook
+# OpenLeaf (`openleaf`)
 
-基于 Bun 构建的仿真翻页书 JS 库，内置软封面卷曲翻页、合上自动居中、封面卷角提示，开箱支持 **原生 JS / Vue 3 / React / Web Components（Svelte、Angular 等通用）**。
+《计算机组成与结构 第5版》交互式仿真翻页电子书项目，采用**三层解耦架构**：
 
-## 特性与已修复问题
+1. **独立翻书组件库（`packages/flipbook/`）**：基于 Bun 构建的仿真翻页书组件库，内置软封面卷曲翻页（含封面/封底拖动合上时的实时裁切修复）、合上自动居中、封面卷角提示，开箱支持原生 JS / Vue 3 / React / Web Components，与业务完全解耦。
+2. **纯 Go PDF 解析与渲染后端（`backend/`）**：零第三方依赖的纯 Go PDF 解析器，自动扫描 `assets/` 下的 PDF，按需解析页面树、书签目录（Outlines）与每页图像，提供按页图片流与懒加载缩略图 HTTP API，并自动托管前端构建产物。
+3. **Vue 3 前端阅读与 3D 交互应用（`frontend/`）**：直接消费独立构建的 `packages/flipbook/dist/vue.js` 组件，围绕 **Vue 3 + TypeScript + Three.js + TresJS + GSAP** 技术栈构建计算机组成原理电子书翻页与 3D 可视化交互体验。
 
-- **软封面卷曲**：修复 `page-flip` 在 `showCover` 模式下强制把封面/封底变成硬纸板整片旋转的问题，支持从页角柔和卷起。
-- **自动居中**：封面/封底合上时居中显示，翻开时与翻页动画同步平滑过渡到双页居中；拖拽取消弹回、窗口缩放、横竖屏切换均自动对齐。
-- **封面卷角提示**：停留在封面时右下角自动卷起一角，支持自定义延迟或关闭，并在翻页/销毁时安全清理定时器。
-- **框架 DOM 安全销毁**：使用独立内部宿主节点隔离 `page-flip`，销毁时不再删除用户容器，并将 HTML 页面节点还原回原父节点，彻底避免 Vue / React StrictMode 卸载时的 `NotFoundError: removeChild` 报错。
-- **图片电子书模式**：传入 `images: string[]` 即可生成翻页图册，无 Canvas 跨域污染，且支持 `updatePages()` 动态更新。
+## 技术栈
 
-## 开发与构建（Bun）
+| 层级 | 技术栈 | 说明 |
+| :--- | :--- | :--- |
+| **前端应用（`frontend/`）** | **Vue 3 + TypeScript + Vite + Three.js + TresJS + GSAP** | Vue 3 `<script setup lang="ts">` 组合式开发；Three.js + TresJS 承担 3D 场景/硬件结构可视化渲染；GSAP 承担丝滑镜头与过渡动效；直接复用 `openleaf/vue` 翻书组件 |
+| **翻书组件库（`packages/flipbook/`）** | **TypeScript + Bun + page-flip** | 独立构建 ESM / CJS / IIFE / CSS / `.d.ts`，不耦合具体业务 |
+| **后端服务（`backend/`）** | **Go（标准库，零外部依赖）** | `io.ReaderAt` 按需解析 `xref` / 交叉引用流 / `/Pages` / `/Outlines` / `/DCTDecode` / `/FlateDecode`，内置缩略图 LRU 缓存 |
+
+> 当前状态说明：`frontend/` 已完成 **Vue 3 + TypeScript + Vite** 基础阅读框架（342 页滑动窗口按需加载、335 条 PDF 书签目录搜索、缩略图懒加载、书脊阴影、全屏与页码跳转），**Three.js + TresJS + GSAP** 纳入前端统一技术栈规划，用于后续 3D 场景与动效增强。
+
+## 项目结构
+
+```text
+openleaf/
+├── frontend/                 # 前端应用（Vue 3 + TypeScript + Vite + Three.js + TresJS + GSAP）
+│   ├── vite.config.ts        # 引用 ../packages/flipbook/dist/*，代理 /api
+│   └── src/
+│       ├── App.vue
+│       ├── composables/      # usePdfBook / useFullscreen
+│       └── components/       # TopBar / PdfBookStage / OutlineDrawer / ThumbnailBar / BookToolbar
+├── backend/                  # 后端服务（纯 Go PDF 解析器与 HTTP API）
+│   ├── pdf/                  # PDF 词法、xref、页面树、书签、图像提取与缩放
+│   └── cmd/server/           # HTTP 服务（/api/pdf/* + 自动托管 frontend/dist）
+├── packages/
+│   └── flipbook/             # 独立翻书组件库 openleaf（不耦合 PDF 业务）
+│       ├── src/              # FlipBook 核心控制器 + softCover 补丁 + 多框架适配器
+│       ├── dist/             # 构建产物（vue.js / openleaf.global.js / style.css / .d.ts）
+│       ├── tests/            # 组件库单元测试（Bun + jsdom）
+│       ├── scripts/          # 组件库构建与演示脚本（build.ts / serve.ts）
+│       └── demo/             # 组件库原生 HTML 独立演示（index.html / css / js）
+├── assets/                   # 书籍 PDF 资源目录（《计算机组成与结构 第5版》.pdf）
+├── scripts/                  # 仓库级启动与测试脚本（start.ts / e2e-browser.ts）
+├── docs/                     # 架构与设计文档（ARCHITECTURE.md）
+├── package.json              # 根工作区统一命令入口
+├── README.md
+└── AGENTS.md                 # 协作与工程约束（含文档强制同步规范）
+```
+
+## 快速开始
+
+### 1. 一键同时启动前后端（推荐开发方式）
 
 ```bash
-bun install
-bun run build      # 构建 ESM / CJS / 浏览器 IIFE / CSS / .d.ts 到 dist/
-bun test           # 运行核心与 Vue / React / Web Component 测试
-bun run typecheck  # TypeScript 类型检查
-bun run serve      # 启动本地演示服务 http://localhost:3000
+bun run start
 ```
 
-## 使用方式
+- 自动检测并准备组件库构建产物与前端依赖
+- 启动 Go PDF 解析后端（`http://localhost:3000`）与 Vue 3 前端热更新服务（`http://localhost:5173`，自动代理 `/api`）
+- 按 `Ctrl+C` 可同时优雅关闭前后端服务
 
-### 1. 原生 JS / TypeScript
+### 2. 生产单端口模式（Go 直接托管 `frontend/dist`）
 
-```ts
-import { FlipBook } from 'jizubook';
-import 'jizubook/style.css';
-
-const book = new FlipBook('#book', {
-  width: 480,
-  height: 640,
-  softCover: true,
-  autoCenter: true,
-  peelCorner: true,
-  keyboard: true,
-  wheel: true,
-  hashSync: true,
-  // 也可直接传图片数组：
-  // images: ['/pages/1.jpg', '/pages/2.jpg', '/pages/3.jpg', '/pages/4.jpg'],
-});
-
-book.on('flip', ({ page, pageCount }) => {
-  console.log(`当前第 ${page + 1} / ${pageCount} 页`);
-});
-
-// 翻页控制
-book.next();
-book.prev();
-book.flip(3);
-book.destroy();
+```bash
+bun run frontend:build
+bun run backend:serve
+# 浏览器访问 http://localhost:3000
 ```
 
-### 2. 浏览器直接引入（无需打包）
+### 3. 常用脚本
 
-```html
-<link rel="stylesheet" href="dist/style.css" />
-<script src="dist/jizubook.global.js"></script>
-<script>
-  const book = new JizuBook.FlipBook('#book', { keyboard: true });
-</script>
+```bash
+# 一键启动前后端
+bun run start               # 同时启动 Go 后端 (:3000) + Vue 3 前端 (:5173)
+
+# 独立翻书组件库
+bun run build               # 构建 ESM / CJS / IIFE / CSS / .d.ts 到 packages/flipbook/dist/
+bun run typecheck           # 组件库 TypeScript 检查
+bun test                    # 运行组件库单元测试
+bun run serve               # 启动组件库原生静态演示 http://localhost:3000
+
+# Go 后端服务
+bun run backend:serve       # 启动 Go PDF 后端服务
+bun run backend:test        # 运行 Go 解析器与 HTTP 接口测试
+
+# Vue 3 前端应用
+bun run frontend:install    # 安装 frontend/ 依赖
+bun run frontend:dev        # 启动 Vite 热更新开发服务器
+bun run frontend:build      # 构建前端产物到 frontend/dist
+bun run frontend:typecheck  # 运行 vue-tsc 类型检查
+
+# 端到端浏览器自动化测试（无头 Chrome + Go 后端 + Vue 3 前端）
+bun run e2e
 ```
 
-### 3. Vue 3
+## Go PDF HTTP API
+
+| 接口 | 说明 |
+| :--- | :--- |
+| `GET /api/pdf/meta` | 返回 PDF 标题、文件名、总页数、默认页面宽高、`pages[]` 与 `outlines[]` 书签目录 |
+| `GET /api/pdf/page/{n}` | 返回第 `n` 页（1-based）图像（支持 `ETag` / `304 Not Modified`） |
+| `GET /api/pdf/page/{n}?w=120` | 返回等比缩放缩略图（内置 256 项内存 LRU 缓存） |
+
+## 独立组件库特性（`openleaf`）
+
+- **软封面卷曲与合书裁切修复**：修复 `page-flip` 在 `showCover` 模式下封面硬纸板整片旋转的问题，并在拖动合上软封面/封底时通过 `clip-path` 实时裁切原位置残留内页。
+- **自动居中**：封面/封底合上时居中显示，翻开时与翻页动画同步平滑过渡到双页居中。
+- **封面卷角提示**：停留在封面时右下角自动卷起一角，支持自定义延迟或关闭。
+- **框架 DOM 安全销毁**：使用独立内部宿主节点隔离 `page-flip`，避免 Vue / React 卸载时的 DOM 移除报错。
+
+### 在 Vue 3 中使用独立组件
 
 ```vue
 <script setup lang="ts">
-import { ref } from 'vue';
-import { FlipBook } from 'jizubook/vue';
-import 'jizubook/style.css';
-
-const page = ref(0);
-const bookRef = ref();
-const images = ['/p1.jpg', '/p2.jpg', '/p3.jpg', '/p4.jpg'];
+import { FlipBook } from 'openleaf/vue';
+import 'openleaf/style.css';
 </script>
 
 <template>
-  <FlipBook ref="bookRef" v-model="page" :images="images" keyboard wheel />
-  <button @click="bookRef?.prev()">上一页</button>
-  <button @click="bookRef?.next()">下一页</button>
+  <FlipBook show-cover soft-cover auto-center fit-to-container peel-corner keyboard wheel>
+    <div class="ol-page">封面</div>
+    <div class="ol-page">第 2 页</div>
+    <div class="ol-page">第 3 页</div>
+    <div class="ol-page">封底</div>
+  </FlipBook>
 </template>
 ```
 
-### 4. React (17 / 18 / 19)
+## 文档维护规范
 
-```tsx
-import { useRef, useState } from 'react';
-import { FlipBook, type ReactFlipBookRef } from 'jizubook/react';
-import 'jizubook/style.css';
-
-export function App() {
-  const ref = useRef<ReactFlipBookRef>(null);
-  const [page, setPage] = useState(0);
-
-  return (
-    <>
-      <FlipBook
-        ref={ref}
-        page={page}
-        images={['/p1.jpg', '/p2.jpg', '/p3.jpg', '/p4.jpg']}
-        keyboard
-        onFlip={({ page }) => setPage(page)}
-      />
-      <button onClick={() => ref.current?.prev()}>上一页</button>
-      <button onClick={() => ref.current?.next()}>下一页</button>
-    </>
-  );
-}
-```
-
-### 5. Web Component（Svelte / Angular / Astro / 原生 HTML）
-
-```ts
-import { defineFlipBookElement } from 'jizubook/element';
-import 'jizubook/style.css';
-defineFlipBookElement();
-```
-
-```html
-<jizu-book width="480" height="640" keyboard wheel>
-  <div class="jb-page">封面</div>
-  <div class="jb-page">第 2 页</div>
-  <div class="jb-page">第 3 页</div>
-  <div class="jb-page">封底</div>
-</jizu-book>
-```
+本项目要求**每次代码、依赖、接口或架构变更后，必须同步更新项目文档**（`README.md`、`docs/ARCHITECTURE.md`、`AGENTS.md`），保持文档与代码实时一致。详见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 与 [AGENTS.md](AGENTS.md)。
