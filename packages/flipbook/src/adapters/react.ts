@@ -117,6 +117,7 @@ export const ReactFlipBook = forwardRef<ReactFlipBookRef, ReactFlipBookProps>(
       options.keyboard,
       options.wheel,
       options.hashSync,
+      options.respectReducedMotion,
     ]);
 
     useEffect(() => {

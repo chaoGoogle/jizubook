@@ -53,7 +53,7 @@ openleaf/
 bun run start
 ```
 
-- 自动检测并准备组件库构建产物与前端依赖
+- 自动检测并安装工作区依赖，每次启动都会清理旧的 `packages/flipbook/dist/`、`frontend/dist/` 与 Vite 缓存后重新打包，避免拉取代码后命中旧产物
 - 启动 Go PDF 解析后端（`http://localhost:3000`）与 Vue 3 前端热更新服务（`http://localhost:5173`，自动代理 `/api`）
 - 按 `Ctrl+C` 可同时优雅关闭前后端服务
 
@@ -105,6 +105,7 @@ bun run e2e
 - **自动居中**：封面/封底合上时居中显示，翻开时与翻页动画同步平滑过渡到双页居中。
 - **Turn.js 级翻页灵敏度与悬停抬角**：内置 `flipThreshold`（拖拽过单页 30% 即翻页）、`clickTolerance`（点击防抖）、`380ms` 缓慢悬停抬角与 `300ms` 缓慢回落（硬壳封面支持外侧边缘与四角微抬，软页支持四角卷起），以及横/纵向滚轮翻页。
 - **实体精装书壳与缩放阅读**：支持 `bookShell: true` 开箱渲染精装书壳外沿、灰布书脊与随页码动态变化的左右纸页厚度层，并提供 `zoomIn / zoomOut / toggleZoom / setZoom / getView / hasNext / hasPrev` 完整控制 API。
+- **跨设备一致的翻书动效**：默认在系统开启 `prefers-reduced-motion: reduce`（如 Windows 关闭系统动画效果 / 远程桌面）时仍保持完整翻书动画，支持通过 `respectReducedMotion: true` 按需开启减弱动画模式。
 - **框架 DOM 安全销毁**：使用独立内部宿主节点隔离 `page-flip`，避免 Vue / React 卸载时的 DOM 移除报错。
 
 ### 在 Vue 3 中使用独立组件

@@ -23,8 +23,8 @@
     "backend:serve": "go run -C backend ./cmd/server -root ..",
     "backend:test": "go test -C backend ./...",
     "frontend:install": "bun install --cwd frontend",
-    "frontend:dev": "bun run --cwd frontend dev",
-    "frontend:build": "bun run --cwd frontend build",
+    "frontend:dev": "bun run lib:build && bun run --cwd frontend dev",
+    "frontend:build": "bun run lib:build && bun run --cwd frontend build",
     "frontend:typecheck": "bun run --cwd frontend typecheck",
     "e2e": "bun scripts/e2e-browser.ts"
   }

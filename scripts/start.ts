@@ -1,11 +1,12 @@
 /**
  * 一键启动前后端开发服务：
- * 1. 自动检查独立组件库产物 (dist/) 与前端依赖 (frontend/node_modules)
- * 2. 启动 Go PDF 解析后端 (默认 :3000)
- * 3. 等待后端就绪后启动 Vue 3 Vite 前端热更新服务 (默认 :5173，代理 /api -> :3000)
- * 4. 捕获 Ctrl+C / SIGTERM 并同时优雅关闭前后端进程
+ * 1. 自动检查工作区依赖
+ * 2. 清理旧的组件库产物、前端 dist 与 Vite 缓存，并重新打包组件库与前端
+ * 3. 启动 Go PDF 解析后端 (默认 :3000)
+ * 4. 等待后端就绪后启动 Vue 3 Vite 前端热更新服务 (默认 :5173，代理 /api -> :3000)
+ * 5. 捕获 Ctrl+C / SIGTERM 并同时优雅关闭前后端进程
  */
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ROOT = resolve(process.cwd());
@@ -75,19 +76,41 @@ function killTree(proc: ReturnType<typeof Bun.spawn> | null | undefined) {
   }
 }
 
+function cleanDir(relativePath: string) {
+  const fullPath = resolve(ROOT, relativePath);
+  if (existsSync(fullPath)) {
+    rmSync(fullPath, { recursive: true, force: true });
+  }
+}
+
+function hasWorkspaceDeps(): boolean {
+  const hasVite =
+    existsSync(resolve(ROOT, 'node_modules/vite')) ||
+    existsSync(resolve(ROOT, 'frontend/node_modules/vite'));
+  const hasPageFlip =
+    existsSync(resolve(ROOT, 'node_modules/page-flip')) ||
+    existsSync(resolve(ROOT, 'packages/flipbook/node_modules/page-flip')) ||
+    existsSync(resolve(ROOT, 'frontend/node_modules/page-flip'));
+  return hasVite && hasPageFlip;
+}
+
 async function main() {
-  if (
-    !existsSync(resolve(ROOT, 'packages/flipbook/dist/vue.js')) ||
-    !existsSync(resolve(ROOT, 'packages/flipbook/dist/style.css'))
-  ) {
-    console.log('[start] 未检测到组件库构建产物，正在执行 bun run lib:build ...');
-    runSync(['bun', 'run', 'lib:build']);
+  if (!hasWorkspaceDeps()) {
+    console.log('[start] 未检测到完整工作区依赖，正在执行 bun install ...');
+    runSync(['bun', 'install']);
   }
 
-  if (!existsSync(resolve(ROOT, 'frontend/node_modules'))) {
-    console.log('[start] 未检测到 frontend 依赖，正在执行 bun install --cwd frontend ...');
-    runSync(['bun', 'install', '--cwd', 'frontend']);
-  }
+  console.log('[start] 正在清理旧的 dist 产物与 Vite 缓存...');
+  cleanDir('packages/flipbook/dist');
+  cleanDir('frontend/dist');
+  cleanDir('frontend/node_modules/.vite');
+  cleanDir('node_modules/.vite');
+
+  console.log('[start] 正在重新构建独立翻书组件库 (packages/flipbook/dist)...');
+  runSync(['bun', 'run', 'lib:build']);
+
+  console.log('[start] 正在重新构建 Vue 3 前端产物 (frontend/dist)...');
+  runSync(['bun', 'run', '--cwd', 'frontend', 'build']);
 
   console.log(`[start] 正在启动 Go 后端 (:${BACKEND_PORT})...`);
   const backend = Bun.spawn(

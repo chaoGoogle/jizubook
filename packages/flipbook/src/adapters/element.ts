@@ -63,6 +63,7 @@ const STRUCTURAL_ATTRS = new Set([
   'wheel',
   'hash-sync',
   'fade-in',
+  'respect-reduced-motion',
   'book-shell',
   'max-zoom',
 ]);
@@ -111,6 +112,11 @@ export class OpenLeafElement
       wheel: readBoolAttr(this, 'wheel', d.wheel),
       hashSync: readBoolAttr(this, 'hash-sync', d.hashSync),
       fadeIn: readBoolAttr(this, 'fade-in', d.fadeIn),
+      respectReducedMotion: readBoolAttr(
+        this,
+        'respect-reduced-motion',
+        d.respectReducedMotion
+      ),
       bookShell: readBoolAttr(this, 'book-shell', d.bookShell),
       maxZoom: readNumAttr(this, 'max-zoom', d.maxZoom),
       images: parseImagesAttr(this.getAttribute('images')),

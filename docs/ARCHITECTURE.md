@@ -103,6 +103,7 @@ flowchart LR
 
 ## 5. 关键工程不变量
 
-1. **翻书动画零退化**：任何业务接入不得破坏 `openleaf` 的软封面卷曲、合书裁切、自动居中、卷角提示与 `flippingTime: 1000` 物理手感；前端页面节点（如 `.pdf-page`）禁止在 scoped CSS 中声明 `position: relative`，避免权重高于 `page-flip` 的 `.stf__item { position: absolute }` 导致翻页时 `bottomPage` 错位到书本下方。
+1. **翻书动画零退化**：任何业务接入不得破坏 `openleaf` 的软封面卷曲、合书裁切、自动居中、卷角提示与翻页物理手感；`openleaf` 默认不因系统 `prefers-reduced-motion: reduce` 将翻页时长压缩为 `1ms`（按需通过 `respectReducedMotion: true` 开启）；前端页面节点（如 `.pdf-page`）禁止在 scoped CSS 中声明 `position: relative`，避免权重高于 `page-flip` 的 `.stf__item { position: absolute }` 导致翻页时 `bottomPage` 错位到书本下方。
 2. **大页数性能**：342 页 PDF 必须按滑动窗口按需加载图片，缩略图必须使用 `IntersectionObserver` 懒加载。
 3. **文档与代码同步**：每次变更必须同步更新 `README.md`、`docs/ARCHITECTURE.md` 与 `AGENTS.md`。
+4. **启动洁净构建**：`bun run start`（`scripts/start.ts`）与 `frontend:dev` / `frontend:build` 在启动或打包前都会清理并重建最新 `dist/`，避免跨机器拉取或版本切换时加载旧构建产物或 Vite 缓存。

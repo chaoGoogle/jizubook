@@ -42,6 +42,7 @@ export const DEFAULT_FLIP_BOOK_OPTIONS: ResolvedFlipBookOptions = {
   wheelTarget: null,
   hashSync: false,
   fadeIn: true,
+  respectReducedMotion: false,
   bookShell: false,
   maxZoom: 1.6,
   images: undefined,

@@ -147,6 +147,8 @@ export interface FlipBookOptions {
   hashSync?: boolean;
   /** 初始淡入效果，默认 true */
   fadeIn?: boolean;
+  /** 是否响应系统 prefers-reduced-motion 减弱动画偏好，默认 false（确保关闭系统动画的设备上翻书核心动画依然正常播放） */
+  respectReducedMotion?: boolean;
   /** 启用 Turn.js 风格精装书壳外沿与随页码动态变化的左右书页厚度层，默认 false */
   bookShell?: boolean;
   /** 最大缩放倍率（用于 zoomIn / toggleZoom），默认 1.6 */

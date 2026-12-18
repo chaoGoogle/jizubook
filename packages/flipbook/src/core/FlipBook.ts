@@ -183,9 +183,12 @@ export class FlipBook implements FlipBookController {
 
     this.container = resolveContainer(container);
     this.options = { ...DEFAULT_FLIP_BOOK_OPTIONS, ...options };
-    this.reducedMotion = prefersReducedMotion();
+    this.reducedMotion = this.options.respectReducedMotion && prefersReducedMotion();
 
     this.container.classList.add('ol-root');
+    if (this.reducedMotion) {
+      this.container.classList.add('ol-root--reduced-motion');
+    }
     if (this.options.fadeIn) {
       this.container.classList.add('ol-root--fade');
     }
@@ -478,10 +481,11 @@ export class FlipBook implements FlipBookController {
       window.addEventListener('resize', () => this.scheduleResizeCenter(), { signal });
     }
 
-    if (typeof window.matchMedia === 'function') {
+    if (this.options.respectReducedMotion && typeof window.matchMedia === 'function') {
       const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
       const onMotionChange = (e: MediaQueryListEvent) => {
         this.reducedMotion = e.matches;
+        this.container.classList.toggle('ol-root--reduced-motion', this.reducedMotion);
         if (this.reducedMotion) this.clearPeelTimer();
       };
       mq.addEventListener?.('change', onMotionChange, { signal });
@@ -840,7 +844,12 @@ export class FlipBook implements FlipBookController {
       this.restoreSavedPages();
     }
 
-    this.container.classList.remove('ol-root', 'ol-root--fade', 'ol-root--ready');
+    this.container.classList.remove(
+      'ol-root',
+      'ol-root--fade',
+      'ol-root--ready',
+      'ol-root--reduced-motion'
+    );
     this.host.classList.remove('ol-host--animating');
   }
 

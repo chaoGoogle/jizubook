@@ -307,16 +307,37 @@ describe('OpenLeaf Core (FlipBook)', () => {
     expect(tablet.height).toBeLessThanOrEqual(920);
   });
 
-  it('respects prefers-reduced-motion by disabling centering transitions', async () => {
+  it('preserves flip animation by default under prefers-reduced-motion and opts in via respectReducedMotion', async () => {
     reducedMotionMock = true;
     const { FlipBook } = await import('../src/index');
-    const container = createPagesContainer(4);
-    const book = new FlipBook(container, { peelCorner: true });
 
-    const host = container.querySelector('.ol-host') as HTMLElement;
-    book.turnTo(1);
+    // Default: keep flip animation enabled even when OS requests reduced motion
+    const defaultContainer = createPagesContainer(4);
+    const defaultBook = new FlipBook(defaultContainer, { flippingTime: 750, peelCorner: true });
+    const rawDefault = defaultBook.getRawPageFlip() as unknown as {
+      getSettings(): { flippingTime: number };
+    };
+    expect(rawDefault.getSettings().flippingTime).toBe(750);
+    expect(defaultContainer.classList.contains('ol-root--reduced-motion')).toBe(false);
+    defaultBook.destroy();
+
+    // Opt-in: respectReducedMotion=true disables transitions and shortens flip duration
+    const reducedContainer = createPagesContainer(4);
+    const reducedBook = new FlipBook(reducedContainer, {
+      flippingTime: 750,
+      peelCorner: true,
+      respectReducedMotion: true,
+    });
+    const rawReduced = reducedBook.getRawPageFlip() as unknown as {
+      getSettings(): { flippingTime: number };
+    };
+    expect(rawReduced.getSettings().flippingTime).toBe(1);
+    expect(reducedContainer.classList.contains('ol-root--reduced-motion')).toBe(true);
+    const host = reducedContainer.querySelector('.ol-host') as HTMLElement;
+    reducedBook.turnTo(1);
     expect(host.style.transition).toBe('none');
-    book.destroy();
+    reducedBook.destroy();
+    expect(reducedContainer.classList.contains('ol-root--reduced-motion')).toBe(false);
   });
 
   it('restores original HTML pages when updatePages() switches to image mode', async () => {
