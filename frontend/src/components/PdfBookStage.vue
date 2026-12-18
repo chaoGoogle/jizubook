@@ -104,17 +104,7 @@ function goTo(pageIndex: number) {
   if (total <= 0) return;
   const target = Math.max(0, Math.min(total - 1, pageIndex));
   hydrateAround(target);
-
-  const inst = flipBookRef.value?.getInstance();
-  const current = inst ? inst.getPage() : 0;
-  if (Math.abs(target - current) > 6) {
-    flipBookRef.value?.turnTo(target);
-    const actual = inst ? inst.getPage() : target;
-    hydrateAround(actual);
-    emit('flip', { page: actual, pageCount: total });
-  } else {
-    flipBookRef.value?.flip(target);
-  }
+  flipBookRef.value?.flip(target);
 }
 
 function turnTo(pageIndex: number) {

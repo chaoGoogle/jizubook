@@ -186,15 +186,17 @@ async function openBook() {
   void document.body.offsetHeight;
 
   requestAnimationFrame(() => {
-    if (viewMode.value !== 'opening') return;
-    transitionStarted.value = true;
-
-    schedule(() => {
+    requestAnimationFrame(() => {
       if (viewMode.value !== 'opening') return;
-      viewMode.value = 'reader';
-      barsVisible.value = true;
-      transitionStarted.value = false;
-    }, 1020);
+      transitionStarted.value = true;
+
+      schedule(() => {
+        if (viewMode.value !== 'opening') return;
+        viewMode.value = 'reader';
+        barsVisible.value = true;
+        transitionStarted.value = false;
+      }, 1020);
+    });
   });
 }
 
@@ -238,15 +240,17 @@ async function closeBook() {
   void document.body.offsetHeight;
 
   requestAnimationFrame(() => {
-    if (viewMode.value !== 'closing') return;
-    shelfNoTransition.value = false;
-    transitionStarted.value = true;
-
-    schedule(() => {
+    requestAnimationFrame(() => {
       if (viewMode.value !== 'closing') return;
-      viewMode.value = 'shelf';
-      transitionStarted.value = false;
-    }, 1020);
+      shelfNoTransition.value = false;
+      transitionStarted.value = true;
+
+      schedule(() => {
+        if (viewMode.value !== 'closing') return;
+        viewMode.value = 'shelf';
+        transitionStarted.value = false;
+      }, 1020);
+    });
   });
 }
 
