@@ -52,6 +52,9 @@ const STRUCTURAL_ATTRS = new Set([
   'use-portrait',
   'fit-to-container',
   'flipping-time',
+  'flip-threshold',
+  'click-tolerance',
+  'swipe-distance',
   'show-cover',
   'soft-cover',
   'auto-center',
@@ -60,6 +63,8 @@ const STRUCTURAL_ATTRS = new Set([
   'wheel',
   'hash-sync',
   'fade-in',
+  'book-shell',
+  'max-zoom',
 ]);
 
 /**
@@ -95,6 +100,9 @@ export class OpenLeafElement
       usePortrait: readBoolAttr(this, 'use-portrait', d.usePortrait),
       fitToContainer: readBoolAttr(this, 'fit-to-container', d.fitToContainer),
       flippingTime: readNumAttr(this, 'flipping-time', d.flippingTime),
+      flipThreshold: readNumAttr(this, 'flip-threshold', d.flipThreshold),
+      clickTolerance: readNumAttr(this, 'click-tolerance', d.clickTolerance),
+      swipeDistance: readNumAttr(this, 'swipe-distance', d.swipeDistance),
       showCover: readBoolAttr(this, 'show-cover', d.showCover),
       softCover: readBoolAttr(this, 'soft-cover', d.softCover),
       autoCenter: readBoolAttr(this, 'auto-center', d.autoCenter),
@@ -103,6 +111,8 @@ export class OpenLeafElement
       wheel: readBoolAttr(this, 'wheel', d.wheel),
       hashSync: readBoolAttr(this, 'hash-sync', d.hashSync),
       fadeIn: readBoolAttr(this, 'fade-in', d.fadeIn),
+      bookShell: readBoolAttr(this, 'book-shell', d.bookShell),
+      maxZoom: readNumAttr(this, 'max-zoom', d.maxZoom),
       images: parseImagesAttr(this.getAttribute('images')),
     };
   }
@@ -178,6 +188,30 @@ export class OpenLeafElement
   }
   public peel(): void {
     this.controller.peel();
+  }
+  public setZoom(scale: number): void {
+    this.controller.setZoom(scale);
+  }
+  public getZoom(): number {
+    return this.controller.getZoom();
+  }
+  public zoomIn(): void {
+    this.controller.zoomIn();
+  }
+  public zoomOut(): void {
+    this.controller.zoomOut();
+  }
+  public toggleZoom(): void {
+    this.controller.toggleZoom();
+  }
+  public getView(): number[] {
+    return this.controller.getView();
+  }
+  public hasNext(): boolean {
+    return this.controller.hasNext();
+  }
+  public hasPrev(): boolean {
+    return this.controller.hasPrev();
   }
   public getInstance(): FlipBook | null {
     return this.book;

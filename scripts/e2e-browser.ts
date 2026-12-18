@@ -197,15 +197,43 @@ async function main() {
     console.log(`[E2E] Navigating to ${BASE_URL}/ ...`);
     await cdp.send('Page.navigate', { url: `${BASE_URL}/` });
 
-    // Wait for book ready & cover image loaded
+    // Wait for book ready, cover image loaded, and bookshelf thumbnail loaded
     await cdp.waitFor(
       `(() => {
         const root = document.querySelector('.ol-root--ready');
         const imgs = document.querySelectorAll('.pdf-page-img--loaded');
-        return Boolean(root && imgs.length >= 1);
+        const shelfImg = document.querySelector('.shelf-book-img');
+        return Boolean(root && imgs.length >= 1 && shelfImg && shelfImg.complete && shelfImg.naturalWidth > 0);
       })()`,
-      'FlipBook ready and cover image loaded'
+      'FlipBook ready, cover image loaded, and bookshelf visible'
     );
+
+    const shelfState = await cdp.eval(`(() => {
+      const shelfBook = document.querySelector('.shelf-book');
+      const barsVisible = Boolean(document.querySelector('.bar-fade--visible'));
+      const title = document.querySelector('.book-title')?.textContent?.trim() || '';
+      return {
+        hasShelfBook: Boolean(shelfBook),
+        barsVisible,
+        title,
+      };
+    })()`);
+    console.log('[E2E] Bookshelf initial state:', shelfState);
+    assert(shelfState.hasShelfBook, 'Bookshelf book thumbnail not rendered');
+    assert(!shelfState.barsVisible, 'Reader bars should be hidden while on bookshelf');
+
+    // Click book on shelf -> Turn.js fly-in + auto-open animation
+    console.log('[E2E] Clicking book on bookshelf to trigger open animation...');
+    await cdp.eval(`document.querySelector('.shelf-book').click()`);
+    await cdp.waitFor(
+      `Boolean(document.querySelector('.bar-fade--visible'))`,
+      'Reader bars faded in after bookshelf open animation'
+    );
+    await cdp.waitFor(
+      `document.querySelector('.page-input')?.value === '2'`,
+      'Book flipped open to spread [2, 3]'
+    );
+    await Bun.sleep(400);
 
     const initialInfo = await cdp.eval(`(() => {
       const brand = document.querySelector('.brand')?.textContent?.trim() || '';
@@ -222,7 +250,7 @@ async function main() {
         coverNatural: coverImg ? [coverImg.naturalWidth, coverImg.naturalHeight] : [0, 0],
       };
     })()`);
-    console.log('[E2E] Initial state:', initialInfo);
+    console.log('[E2E] Opened reader state:', initialInfo);
     assert(initialInfo.total === '342', `Expected 342 pages, got ${initialInfo.total}`);
     assert(initialInfo.pagesCount === 342, `Expected 342 DOM pages, got ${initialInfo.pagesCount}`);
     assert(initialInfo.coverLoaded, 'Cover page image did not load');
@@ -231,8 +259,14 @@ async function main() {
       `BUG: ${thumbRequestsBeforeOpen.length} thumbnail requests fired BEFORE opening ThumbnailBar!`
     );
 
-    // 2. Click Next to open cover -> spread [1, 2], and verify NO page drops below book bottom during flip
-    console.log('[E2E] Opening cover (Next button) and checking mid-flip geometry...');
+    // 2. Test closing back to cover via toolbar First/Prev, then re-open Next and check mid-flip geometry
+    console.log('[E2E] Closing to cover and re-opening (Next button) to check mid-flip geometry...');
+    await cdp.eval(`document.querySelector('button[aria-label="首页"]').click()`);
+    await cdp.waitFor(
+      `document.querySelector('.page-input')?.value === '1'`,
+      'Return to cover page 1'
+    );
+    await Bun.sleep(900);
     await cdp.eval(`document.querySelector('button[aria-label="下一页"]').click()`);
     await Bun.sleep(350);
     const midOpenGeom = await cdp.eval(`(() => {
@@ -279,8 +313,30 @@ async function main() {
     console.log('[E2E] Spread [2, 3] state:', spreadInfo);
     assert(spreadInfo.p2Loaded && spreadInfo.p3Loaded, 'Spread pages 2 & 3 did not load');
 
-    // 3. Test cover-close drag WITHOUT releasing mouse (verify leftPage clip-path!)
-    console.log('[E2E] Testing drag-to-close cover without releasing mouse...');
+    // 2.5 Verify hovering page corner and moving mouse away does NOT auto-flip!
+    console.log('[E2E] Testing corner hover + leave does NOT trigger auto-flip...');
+    const hoverRect = await cdp.eval(`(() => {
+      const r = document.querySelector('.ol-host').getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    })()`);
+    await cdp.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: hoverRect.left + hoverRect.width - 20,
+      y: hoverRect.top + hoverRect.height - 20,
+    });
+    await Bun.sleep(250);
+    await cdp.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved',
+      x: hoverRect.left + hoverRect.width * 0.5,
+      y: hoverRect.top + hoverRect.height * 0.5,
+    });
+    await Bun.sleep(500);
+    const pageAfterHover = await cdp.eval(`document.querySelector('.page-input')?.value`);
+    console.log('[E2E] Page after hover corner & leave:', pageAfterHover);
+    assert(pageAfterHover === '2', `BUG: Hovering corner auto-flipped page! Expected 2, got ${pageAfterHover}`);
+
+    // 3. Test hardcover close drag from spread [2, 3] back to cover page 1
+    console.log('[E2E] Testing drag-to-close hard cover back to page 1...');
     const bookRect = await cdp.eval(`(() => {
       const host = document.querySelector('.ol-host');
       const r = host.getBoundingClientRect();
@@ -312,21 +368,7 @@ async function main() {
       await Bun.sleep(30);
     }
 
-    const dragState = await cdp.eval(`(() => {
-      const pages = Array.from(document.querySelectorAll('.pdf-page'));
-      const leftInner = pages[1];
-      return {
-        clipPath: leftInner.style.clipPath,
-        computedClip: getComputedStyle(leftInner).clipPath,
-      };
-    })()`);
-    console.log('[E2E] Mid-drag left page clip state:', dragState);
-    assert(
-      dragState.clipPath.startsWith('polygon('),
-      `BUG: Left page was NOT clipped while dragging cover closed! style.clipPath=${dragState.clipPath}`
-    );
-
-    // Drag further right and release to complete closing cover
+    // Drag further right and release to complete closing hard cover
     await cdp.send('Input.dispatchMouseEvent', {
       type: 'mouseMoved',
       x: bookRect.left + bookRect.width * 0.85,
@@ -346,7 +388,7 @@ async function main() {
       `document.querySelector('.page-input')?.value === '1'`,
       'Close back to cover page 1'
     );
-    await Bun.sleep(1100);
+    await Bun.sleep(900);
 
     // 4. Test OutlineDrawer search & jump
     console.log('[E2E] Testing OutlineDrawer search & jump...');
@@ -409,7 +451,20 @@ async function main() {
     console.log('[E2E] Lazy-loaded thumbnails count:', thumbCount);
     assert(thumbCount > 0 && thumbCount < 342, `Expected partial lazy load, got ${thumbCount}`);
 
-    // 7. Test mobile portrait resize
+    // 7. Test closing book back to bookshelf
+    console.log('[E2E] Testing close back to bookshelf animation...');
+    await cdp.eval(`document.querySelector('button[aria-label="返回书架"]').click()`);
+    await cdp.waitFor(
+      `(() => {
+        const barsVisible = Boolean(document.querySelector('.bar-fade--visible'));
+        const shelfBook = document.querySelector('.shelf-book');
+        const bookHidden = shelfBook?.classList.contains('shelf-book--hidden');
+        return !barsVisible && Boolean(shelfBook) && !bookHidden;
+      })()`,
+      'Returned to bookshelf after close animation'
+    );
+
+    // 8. Test mobile portrait resize
     console.log('[E2E] Testing mobile portrait resize...');
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 390,

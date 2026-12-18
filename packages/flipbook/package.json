@@ -78,13 +78,13 @@
     }
   },
   "devDependencies": {
-    "@types/bun": "latest",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
+    "@types/bun": "^1.4.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "jsdom": "^29.0.2",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "typescript": "^6.0.2",
-    "vue": "^3.5.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3",
+    "vue": "^3.5.48"
   }
 }

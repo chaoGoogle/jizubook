@@ -11,6 +11,8 @@ import type {
   FlipState,
   RawPageFlip,
 } from '../types';
+import { BookShellOverlay } from './bookShell';
+import { applyFlipSensitivity } from './sensitivity';
 import { applySoftCover } from './softCover';
 
 export { DEFAULT_FLIP_BOOK_OPTIONS } from '../defaults';
@@ -170,6 +172,9 @@ export class FlipBook implements FlipBookController {
   private lastOffset: number | null = null;
   private lastTransition: string | null = null;
   private reducedMotion = false;
+  private shellOverlay: BookShellOverlay | null = null;
+  private zoomLevel = 1;
+  private closingCover = false;
 
   constructor(container: HTMLElement | string, options: FlipBookOptions = {}) {
     if (typeof window === 'undefined' || typeof document === 'undefined') {
@@ -191,6 +196,9 @@ export class FlipBook implements FlipBookController {
 
     const pageElements = this.collectInitialPages();
     this.container.appendChild(this.host);
+    if (this.options.bookShell) {
+      this.shellOverlay = new BookShellOverlay(this.container, this.host);
+    }
     this.applyContainerFit();
 
     const pf = new PageFlip(this.host, {
@@ -205,6 +213,7 @@ export class FlipBook implements FlipBookController {
       drawShadow: this.options.drawShadow,
       maxShadowOpacity: this.options.maxShadowOpacity,
       flippingTime: this.reducedMotion ? 1 : this.options.flippingTime,
+      swipeDistance: this.options.swipeDistance,
       usePortrait: this.options.usePortrait,
       useMouseEvents: this.options.useMouseEvents,
       showPageCorners: this.options.showPageCorners,
@@ -219,6 +228,11 @@ export class FlipBook implements FlipBookController {
       if (this.options.softCover) {
         applySoftCover(pf);
       }
+      applyFlipSensitivity(pf, {
+        flipThreshold: this.options.flipThreshold,
+        clickTolerance: this.options.clickTolerance,
+        disableFlipByClick: this.options.disableFlipByClick,
+      });
     }
 
     this.bindPageFlipEvents(pf);
@@ -278,6 +292,15 @@ export class FlipBook implements FlipBookController {
     return 0;
   }
 
+  private syncShell(page = this.getPage(), closing = this.closingCover): void {
+    if (!this.shellOverlay || this.destroyed) return;
+    const bounds = this.pageFlip?.getBoundsRect();
+    const w = this.host.offsetWidth || bounds?.width || 0;
+    const h = this.host.offsetHeight || bounds?.height || 0;
+    this.shellOverlay.syncSize(w, h);
+    this.shellOverlay.update(page, this.getPageCount(), this.getOrientation(), closing);
+  }
+
   private setCenter(index: number, animate: boolean): void {
     if (!this.options.autoCenter || this.destroyed) return;
     const offset = this.getCenterOffset(index);
@@ -331,12 +354,14 @@ export class FlipBook implements FlipBookController {
       }
 
       const idx = this.getPage();
+      this.closingCover = false;
       this.setCenter(idx, false);
+      this.syncShell(idx, false);
       this.syncHash(idx);
       if (this.options.fadeIn) {
         this.container.classList.add('ol-root--ready');
       }
-      if (idx === 0) {
+      if (idx === 0 && this.options.softCover) {
         this.schedulePeel(this.options.peelDelay);
       }
 
@@ -353,7 +378,7 @@ export class FlipBook implements FlipBookController {
       this.state = nextState;
       this.emit('changeState', { state: nextState });
 
-      if (nextState === 'flipping' || nextState === 'user_fold') {
+      if (nextState === 'flipping') {
         this.host.classList.add('ol-host--animating');
         this.clearPeelTimer();
         const calc = pf.getFlipController()?.calc;
@@ -370,21 +395,44 @@ export class FlipBook implements FlipBookController {
             target = cur <= 2 && this.options.showCover ? 0 : cur - 2;
           }
           target = Math.max(0, Math.min(total - 1, target));
+          if (this.options.showCover && (target === 0 || target === total - 1)) {
+            this.closingCover = true;
+            this.syncShell(cur, true);
+          }
           this.setCenter(target, true);
+        }
+      } else if (nextState === 'user_fold') {
+        // 拖拽未松手阶段不提前平移书本（复刻 Turn.js，避免拖拽合书时书本跑离鼠标位置）
+        this.host.classList.add('ol-host--animating');
+        this.clearPeelTimer();
+        const calc = pf.getFlipController()?.calc;
+        if (calc && this.options.showCover) {
+          const cur = this.getPage();
+          const dir = calc.getDirection();
+          const total = this.getPageCount();
+          if ((dir === 1 && cur <= 2) || (dir === 0 && cur >= total - 3)) {
+            this.closingCover = true;
+            this.syncShell(cur, true);
+          }
         }
       } else if (nextState === 'read') {
         this.host.classList.remove('ol-host--animating');
-        // 拖拽取消弹回原页时恢复对应居中位置
-        this.setCenter(this.getPage(), true);
+        this.closingCover = false;
+        // 拖拽取消弹回原页时恢复对应居中位置与书壳
+        const cur = this.getPage();
+        this.setCenter(cur, true);
+        this.syncShell(cur, false);
       }
     });
 
     pf.on('flip', (e) => {
       if (this.destroyed) return;
       const page = Number(e.data) || 0;
+      this.closingCover = false;
       this.setCenter(page, true);
+      this.syncShell(page, false);
       this.syncHash(page);
-      if (page === 0) {
+      if (page === 0 && this.options.softCover) {
         this.schedulePeel(300);
       } else {
         this.clearPeelTimer();
@@ -408,6 +456,7 @@ export class FlipBook implements FlipBookController {
       this.applyContainerFit();
       this.pageFlip?.update();
       this.setCenter(this.getPage(), false);
+      this.syncShell(this.getPage(), this.closingCover);
     });
   }
 
@@ -476,16 +525,18 @@ export class FlipBook implements FlipBookController {
       target.addEventListener(
         'wheel',
         (e: WheelEvent) => {
-          if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-          if (Math.abs(e.deltaY) < 4) return;
+          if (e.ctrlKey) return;
+          // 同时支持纵向滚轮与触控板横向轻滑（复刻 Turn.js 滚轮交互）
+          const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          if (Math.abs(delta) < 4) return;
           e.preventDefault();
           if (this.wheelLocked) return;
           const cur = this.getPage();
           const total = this.getPageCount();
-          if (e.deltaY > 0 && cur >= total - 1) return;
-          if (e.deltaY < 0 && cur <= 0) return;
+          if (delta > 0 && cur >= total - 1) return;
+          if (delta < 0 && cur <= 0) return;
           this.wheelLocked = true;
-          if (e.deltaY > 0) this.next();
+          if (delta > 0) this.next();
           else this.prev();
           this.wheelTimer = setTimeout(() => {
             this.wheelLocked = false;
@@ -546,23 +597,89 @@ export class FlipBook implements FlipBookController {
     if (total <= 0) return;
     const target = Math.max(0, Math.min(total - 1, pageIndex));
     this.clearPeelTimer();
+    this.closingCover = false;
     this.pageFlip.turnToPage(target);
     this.setCenter(target, false);
+    this.syncShell(target, false);
     this.syncHash(target);
   }
 
   public first(corner: FlipCorner = 'bottom'): void {
+    if (this.options.showCover && this.getPage() > 0) {
+      this.closingCover = true;
+      this.syncShell(this.getPage(), true);
+    }
     this.flip(0, corner);
   }
 
   public last(corner: FlipCorner = 'bottom'): void {
-    this.flip(Math.max(0, this.getPageCount() - 1), corner);
+    const lastIdx = Math.max(0, this.getPageCount() - 1);
+    if (this.options.showCover && this.getPage() < lastIdx) {
+      this.closingCover = true;
+      this.syncShell(this.getPage(), true);
+    }
+    this.flip(lastIdx, corner);
   }
 
-  /** 在封面时主动触发一次右下角卷角提示 */
+  /** 设置阅读缩放倍率（1 ~ maxZoom），复刻 Turn.js zoom 能力 */
+  public setZoom(scale: number): void {
+    if (this.destroyed || !Number.isFinite(scale)) return;
+    const maxZ = Math.max(1, this.options.maxZoom);
+    const next = Math.max(1, Math.min(maxZ, scale));
+    this.zoomLevel = next;
+    this.container.style.transition = this.reducedMotion ? 'none' : 'transform 0.35s ease';
+    this.container.style.transformOrigin = 'center center';
+    this.container.style.transform = next === 1 ? '' : `scale(${next})`;
+  }
+
+  public getZoom(): number {
+    return this.zoomLevel;
+  }
+
+  public zoomIn(): void {
+    this.setZoom(this.options.maxZoom);
+  }
+
+  public zoomOut(): void {
+    this.setZoom(1);
+  }
+
+  public toggleZoom(): void {
+    this.setZoom(this.zoomLevel > 1.01 ? 1 : this.options.maxZoom);
+  }
+
+  /** 返回当前可见页码列表（0-based，对齐 Turn.js turn('view')） */
+  public getView(): number[] {
+    const total = this.getPageCount();
+    if (total <= 0) return [];
+    const cur = this.getPage();
+    if (this.getOrientation() !== 'landscape') return [cur];
+    if (this.options.showCover) {
+      if (cur === 0) return [0];
+      if (cur === total - 1 && total % 2 === 0) return [cur];
+      const left = cur % 2 === 1 ? cur : cur - 1;
+      return left + 1 < total ? [left, left + 1] : [left];
+    }
+    const left = cur % 2 === 0 ? cur : cur - 1;
+    return left + 1 < total ? [left, left + 1] : [left];
+  }
+
+  public hasNext(): boolean {
+    return this.getPage() < this.getPageCount() - 1;
+  }
+
+  public hasPrev(): boolean {
+    return this.getPage() > 0;
+  }
+
+  /** 在软封面或首展开页（第 2-3 页）主动触发一次右下角卷角提示（硬壳封面不触发，避免整板翘起和悬空阴影） */
   public peel(): void {
     if (this.destroyed || !this.pageFlip || this.reducedMotion) return;
-    if (this.getPage() !== 0 || this.state !== 'read') return;
+    const page = this.getPage();
+    const canPeel =
+      (page === 0 && this.options.softCover) ||
+      (page === 1 && this.options.showCover && this.getPageCount() > 2);
+    if (!canPeel || this.state !== 'read') return;
     const bounds = this.pageFlip.getBoundsRect();
     if (!bounds || bounds.width <= 0 || bounds.height <= 0) return;
     this.pageFlip.getFlipController()?.showCorner({
@@ -709,9 +826,14 @@ export class FlipBook implements FlipBookController {
       this.pageFlip = null;
     }
 
+    this.shellOverlay?.destroy();
+    this.shellOverlay = null;
     if (this.host.parentNode) {
       this.host.parentNode.removeChild(this.host);
     }
+    this.container.style.transform = '';
+    this.container.style.transition = '';
+    this.container.style.transformOrigin = '';
 
     // 还原原始 HTML 页面节点回父容器，避免 Vue/React 卸载时触发 removeChild 报错
     if (!this.isImageMode && this.savedPages.length > 0) {

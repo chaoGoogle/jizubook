@@ -56,6 +56,9 @@ export const VueFlipBook = defineComponent({
     drawShadow: { type: Boolean, default: d.drawShadow },
     maxShadowOpacity: { type: Number, default: d.maxShadowOpacity },
     flippingTime: { type: Number, default: d.flippingTime },
+    flipThreshold: { type: Number, default: d.flipThreshold },
+    clickTolerance: { type: Number, default: d.clickTolerance },
+    swipeDistance: { type: Number, default: d.swipeDistance },
     usePortrait: { type: Boolean, default: d.usePortrait },
     useMouseEvents: { type: Boolean, default: d.useMouseEvents },
     showPageCorners: { type: Boolean, default: d.showPageCorners },
@@ -67,6 +70,8 @@ export const VueFlipBook = defineComponent({
     wheelThrottle: { type: Number, default: d.wheelThrottle },
     hashSync: { type: Boolean, default: d.hashSync },
     fadeIn: { type: Boolean, default: d.fadeIn },
+    bookShell: { type: Boolean, default: d.bookShell },
+    maxZoom: { type: Number, default: d.maxZoom },
   },
   emits: {
     'update:modelValue': (_page: number) => true,
@@ -100,6 +105,9 @@ export const VueFlipBook = defineComponent({
         drawShadow: props.drawShadow,
         maxShadowOpacity: props.maxShadowOpacity,
         flippingTime: props.flippingTime,
+        flipThreshold: props.flipThreshold,
+        clickTolerance: props.clickTolerance,
+        swipeDistance: props.swipeDistance,
         usePortrait: props.usePortrait,
         useMouseEvents: props.useMouseEvents,
         showPageCorners: props.showPageCorners,
@@ -111,6 +119,8 @@ export const VueFlipBook = defineComponent({
         wheelThrottle: props.wheelThrottle,
         hashSync: props.hashSync,
         fadeIn: props.fadeIn,
+        bookShell: props.bookShell,
+        maxZoom: props.maxZoom,
         images: props.images,
       });
 

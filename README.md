@@ -24,8 +24,9 @@ openleaf/
 │   ├── vite.config.ts        # 引用 ../packages/flipbook/dist/*，代理 /api
 │   └── src/
 │       ├── App.vue
+│       ├── assets/           # 静态资源（main.css / wall-bookshelf.png / splash-bg.jpg / pages-depth.png）
 │       ├── composables/      # usePdfBook / useFullscreen
-│       └── components/       # TopBar / PdfBookStage / OutlineDrawer / ThumbnailBar / BookToolbar
+│       └── components/       # BookshelfView / TurnCoverTransition / TopBar / PdfBookStage / OutlineDrawer / ThumbnailBar / BookToolbar
 ├── backend/                  # 后端服务（纯 Go PDF 解析器与 HTTP API）
 │   ├── pdf/                  # PDF 词法、xref、页面树、书签、图像提取与缩放
 │   └── cmd/server/           # HTTP 服务（/api/pdf/* + 自动托管 frontend/dist）
@@ -102,7 +103,8 @@ bun run e2e
 
 - **软封面卷曲与合书裁切修复**：修复 `page-flip` 在 `showCover` 模式下封面硬纸板整片旋转的问题，并在拖动合上软封面/封底时通过 `clip-path` 实时裁切原位置残留内页。
 - **自动居中**：封面/封底合上时居中显示，翻开时与翻页动画同步平滑过渡到双页居中。
-- **封面卷角提示**：停留在封面时右下角自动卷起一角，支持自定义延迟或关闭。
+- **Turn.js 级翻页灵敏度与悬停抬角**：内置 `flipThreshold`（拖拽过单页 30% 即翻页）、`clickTolerance`（点击防抖）、`380ms` 缓慢悬停抬角与 `300ms` 缓慢回落（硬壳封面支持外侧边缘与四角微抬，软页支持四角卷起），以及横/纵向滚轮翻页。
+- **实体精装书壳与缩放阅读**：支持 `bookShell: true` 开箱渲染精装书壳外沿、灰布书脊与随页码动态变化的左右纸页厚度层，并提供 `zoomIn / zoomOut / toggleZoom / setZoom / getView / hasNext / hasPrev` 完整控制 API。
 - **框架 DOM 安全销毁**：使用独立内部宿主节点隔离 `page-flip`，避免 Vue / React 卸载时的 DOM 移除报错。
 
 ### 在 Vue 3 中使用独立组件

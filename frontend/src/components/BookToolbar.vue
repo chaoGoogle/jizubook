@@ -7,6 +7,7 @@ const {
   hasOutlines = false,
   outlineOpen = false,
   thumbsOpen = false,
+  isZoomed = false,
   isFullscreen = false,
 } = defineProps<{
   currentPage: number;
@@ -14,6 +15,7 @@ const {
   hasOutlines?: boolean;
   outlineOpen?: boolean;
   thumbsOpen?: boolean;
+  isZoomed?: boolean;
   isFullscreen?: boolean;
 }>();
 
@@ -25,6 +27,7 @@ const emit = defineEmits<{
   jump: [pageIndex: number];
   toggleOutline: [];
   toggleThumbs: [];
+  toggleZoom: [];
   toggleFullscreen: [];
 }>();
 
@@ -147,6 +150,16 @@ function onKeydown(e: KeyboardEvent) {
     <button
       type="button"
       class="tool-btn"
+      :class="{ 'tool-btn--active': isZoomed }"
+      :title="isZoomed ? '还原缩放' : '放大阅读'"
+      :aria-label="isZoomed ? '还原缩放' : '放大阅读'"
+      @click="emit('toggleZoom')"
+    >
+      {{ isZoomed ? '⊖' : '⊕' }}
+    </button>
+    <button
+      type="button"
+      class="tool-btn"
       :class="{ 'tool-btn--active': isFullscreen }"
       title="全屏"
       aria-label="全屏"
@@ -166,11 +179,12 @@ function onKeydown(e: KeyboardEvent) {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 4px 8px;
+  padding: 4px 10px;
   border-radius: 26px;
-  background: rgba(15, 20, 28, 0.84);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
   z-index: 20;
 }
 
@@ -180,19 +194,19 @@ function onKeydown(e: KeyboardEvent) {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #dfe6ee;
+  color: #334155;
   font-size: 14px;
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
 }
 
 .tool-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.06);
 }
 
 .tool-btn--active {
-  color: #5ec8ff;
-  background: rgba(94, 200, 255, 0.16);
+  color: #466524;
+  background: rgba(91, 126, 50, 0.14);
 }
 
 .tool-btn:disabled {
@@ -202,7 +216,7 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 .pager {
-  color: #dfe6ee;
+  color: #475569;
   font-size: 12px;
   min-width: 72px;
   display: inline-flex;
@@ -214,10 +228,10 @@ function onKeydown(e: KeyboardEvent) {
 .page-input {
   width: 46px;
   height: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(0, 0, 0, 0.14);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #5ec8ff;
+  background: rgba(255, 255, 255, 0.9);
+  color: #3f6212;
   font-size: 12px;
   font-weight: 600;
   text-align: center;
@@ -232,14 +246,14 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 .page-input:focus {
-  border-color: #5ec8ff;
-  background: rgba(255, 255, 255, 0.14);
+  border-color: #5b7e32;
+  background: #fff;
 }
 
 .sep {
   width: 1px;
   height: 18px;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.1);
   margin: 0 3px;
 }
 

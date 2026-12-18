@@ -488,3 +488,94 @@ describe('Web Component Adapter (openleaf/element)', () => {
     expect(el.getInstance()).toBeNull();
   });
 });
+
+describe('Turn.js Flip Sensitivity & Cover UX', () => {
+  it('commits flip when dragged past flipThreshold or within clickTolerance jitter', async () => {
+    const { shouldCommitFlip } = await import('../src/core/sensitivity');
+
+    const opts = { flipThreshold: 0.3, clickTolerance: 12, disableFlipByClick: false };
+    // Dragged 32% of 500px page (x = 340 <= 350) -> commit
+    expect(shouldCommitFlip({ x: 340, y: 300 }, 500, opts)).toBe(true);
+    // Shaky click (8px jitter from outer edge x=500 -> x=492) -> commit
+    expect(shouldCommitFlip({ x: 492, y: 300 }, 500, opts)).toBe(true);
+    // Deliberate partial peek (16% dragged, x=420) -> cancel
+    expect(shouldCommitFlip({ x: 420, y: 300 }, 500, opts)).toBe(false);
+    // When disableFlipByClick is true, 8px jitter should NOT commit
+    expect(
+      shouldCommitFlip({ x: 492, y: 300 }, 500, { ...opts, disableFlipByClick: true })
+    ).toBe(false);
+  });
+
+  it('supports peel() on both cover (page 0) and first spread (page 1)', async () => {
+    const { FlipBook } = await import('../src/index');
+    const host = createPagesContainer(6);
+    const book = new FlipBook(host, {
+      showCover: true,
+      peelCorner: false,
+      flipThreshold: 0.28,
+      clickTolerance: 14,
+    });
+
+    const raw = book.getRawPageFlip()!;
+    const ctrl = raw.getFlipController();
+    let peelCalls = 0;
+    ctrl.showCorner = () => {
+      peelCalls++;
+    };
+
+    // Cover page 0
+    book.peel();
+    expect(peelCalls).toBe(1);
+
+    // First opened spread page 1
+    book.turnTo(1);
+    book.peel();
+    expect(peelCalls).toBe(2);
+
+    // Inner spread page 3 should not peel
+    book.turnTo(3);
+    book.peel();
+    expect(peelCalls).toBe(2);
+
+    book.destroy();
+  });
+
+  it('supports bookShell overlay, zoom API, and Turn.js view/navigation helpers', async () => {
+    const { FlipBook } = await import('../src/index');
+    const host = createPagesContainer(8);
+    const book = new FlipBook(host, {
+      showCover: true,
+      softCover: false,
+      bookShell: true,
+      maxZoom: 1.5,
+      peelCorner: false,
+    });
+
+    const shell = host.querySelector('.ol-shell');
+    expect(shell).not.toBeNull();
+    expect(shell!.classList.contains('ol-shell--open')).toBe(false);
+    expect(book.getView()).toEqual([0]);
+    expect(book.hasPrev()).toBe(false);
+    expect(book.hasNext()).toBe(true);
+
+    // Open to spread [1, 2] -> shell opens & view updates
+    book.turnTo(1);
+    expect(shell!.classList.contains('ol-shell--open')).toBe(true);
+    expect(book.getView()).toEqual([1, 2]);
+    expect(book.hasPrev()).toBe(true);
+    expect(book.hasNext()).toBe(true);
+
+    // Zoom API
+    expect(book.getZoom()).toBe(1);
+    book.zoomIn();
+    expect(book.getZoom()).toBe(1.5);
+    expect(host.style.transform).toBe('scale(1.5)');
+    book.toggleZoom();
+    expect(book.getZoom()).toBe(1);
+    expect(host.style.transform).toBe('');
+
+    // Destroy cleans up shell & zoom transform
+    book.destroy();
+    expect(host.querySelector('.ol-shell')).toBeNull();
+  });
+});

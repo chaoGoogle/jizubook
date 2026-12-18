@@ -115,8 +115,14 @@ export interface FlipBookOptions {
   drawShadow?: boolean;
   /** 最大阴影透明度 0~1，默认 0.5 */
   maxShadowOpacity?: number;
-  /** 翻页动画时长（ms），默认 1000 */
+  /** 翻页动画时长（ms），默认 750 */
   flippingTime?: number;
+  /** 拖拽触发翻页的最小宽度比例（0.05~0.95），默认 0.30（复刻 Turn.js 轻快拖拽手感） */
+  flipThreshold?: number;
+  /** 点击翻页时的鼠标抖动容差（px），避免轻抖取消翻页，默认 12 */
+  clickTolerance?: number;
+  /** 触摸滑动触发翻页的距离阈值（px），默认 24 */
+  swipeDistance?: number;
   /** 窄屏或竖屏容器自动切换单页模式，默认 true */
   usePortrait?: boolean;
   /** 允许鼠标/触摸事件，默认 true */
@@ -133,7 +139,7 @@ export interface FlipBookOptions {
   keyboard?: boolean;
   /** 启用鼠标滚轮翻页，默认 false */
   wheel?: boolean;
-  /** 滚轮翻页节流间隔（ms），默认 900 */
+  /** 滚轮翻页节流间隔（ms），默认 400 */
   wheelThrottle?: number;
   /** 滚轮监听目标元素（默认绑定在容器上） */
   wheelTarget?: HTMLElement | null;
@@ -141,6 +147,10 @@ export interface FlipBookOptions {
   hashSync?: boolean;
   /** 初始淡入效果，默认 true */
   fadeIn?: boolean;
+  /** 启用 Turn.js 风格精装书壳外沿与随页码动态变化的左右书页厚度层，默认 false */
+  bookShell?: boolean;
+  /** 最大缩放倍率（用于 zoomIn / toggleZoom），默认 1.6 */
+  maxZoom?: number;
   /** 直接传入图片 URL 列表生成图片电子书（传入时忽略容器内已有 DOM 页） */
   images?: string[];
   /** 页面元素选择器（HTML 模式下筛选子页面），默认 ':scope > *' */
@@ -155,6 +165,14 @@ export interface FlipBookController {
   first: (corner?: FlipCorner) => void;
   last: (corner?: FlipCorner) => void;
   peel: () => void;
+  setZoom: (scale: number) => void;
+  getZoom: () => number;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  toggleZoom: () => void;
+  getView: () => number[];
+  hasNext: () => boolean;
+  hasPrev: () => boolean;
 }
 
 export interface FlipBookEventMap {

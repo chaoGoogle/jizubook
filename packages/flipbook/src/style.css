@@ -17,12 +17,84 @@
 }
 
 .ol-host {
+  position: relative;
+  z-index: 1;
   margin: 0 auto;
-  filter: drop-shadow(0 22px 32px rgba(0, 0, 0, 0.48));
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.18));
 }
 
 .ol-host--animating {
   will-change: transform;
+}
+
+/* Turn.js 风格实体精装书壳外沿与动态左右书页厚度层（bookShell: true） */
+.ol-shell {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.99);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.ol-shell--open {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.ol-hardcover {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #fafaf8 0%, #f1f1ee 50%, #e7e7e4 100%);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 0 18px rgba(0, 0, 0, 0.16),
+    0 12px 30px rgba(0, 0, 0, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.ol-spine-groove {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: 50%;
+  width: 30px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    to right,
+    rgba(90, 90, 90, 0) 0%,
+    rgba(110, 110, 110, 0.72) 18%,
+    rgba(148, 148, 148, 0.85) 50%,
+    rgba(110, 110, 110, 0.72) 82%,
+    rgba(90, 90, 90, 0) 100%
+  );
+  border-radius: 2px;
+}
+
+.ol-depth {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  background-image: repeating-linear-gradient(
+    to right,
+    #f9f8f4 0px,
+    #f9f8f4 1px,
+    #d8d6cf 1px,
+    #d8d6cf 2px
+  );
+  transition: width 0.35s ease, left 0.35s ease, right 0.35s ease;
+}
+
+.ol-depth--left {
+  box-shadow: inset 1px 0 3px rgba(0, 0, 0, 0.16);
+}
+
+.ol-depth--right {
+  box-shadow: inset -1px 0 3px rgba(0, 0, 0, 0.16);
 }
 
 .ol-page {
@@ -37,6 +109,13 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  pointer-events: none;
+}
+
+/* 隐藏 page-flip 在硬壳封面/封底外侧空白区域绘制的悬空矩形硬阴影 */
+.ol-host .stf__hardShadow,
+.ol-host .stf__hardInnerShadow {
+  opacity: 0 !important;
   pointer-events: none;
 }
 

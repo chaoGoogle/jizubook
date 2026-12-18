@@ -37,8 +37,8 @@ flowchart LR
 | 技术 | 职责 | 当前状态 |
 | :--- | :--- | :--- |
 | **Vue 3** (`^3.5`) | 组合式 API（`<script setup lang="ts">`）、页面编排与响应式状态管理 | 已接入 |
-| **TypeScript** (`^5.9`) | 全量静态类型约束（`vue-tsc --noEmit`） | 已接入 |
-| **Vite** (`^6.4`) | 开发热更新、`/api` 反向代理与生产构建（输出 `frontend/dist`） | 已接入 |
+| **TypeScript** (`^6.0`) | 全量静态类型约束（`vue-tsc --noEmit`） | 已接入 |
+| **Vite** (`^8.4`) | 开发热更新、`/api` 反向代理与生产构建（输出 `frontend/dist`） | 已接入 |
 | **Three.js** | 底层 WebGL 3D 渲染引擎（用于计算机组成原理 3D 硬件模型与空间场景） | 规划纳入技术栈（待安装与集成） |
 | **TresJS** | Vue 3 声明式 Three.js 组件层（将 3D 场景与 Vue 响应式状态无缝绑定） | 规划纳入技术栈（待安装与集成） |
 | **GSAP** | 高性能时间轴与缓动动画库（用于 3D 相机运镜、UI 过渡与交互动效编排） | 规划纳入技术栈（待安装与集成） |
@@ -47,7 +47,7 @@ flowchart LR
 ### 2.2 独立翻书组件库（`packages/flipbook/`）
 
 - **构建工具**：Bun (`packages/flipbook/scripts/build.ts`)
-- **核心引擎**：`page-flip` + `FlipBook` 封装（`src/core/FlipBook.ts`）+ `softCover` 补丁（`src/core/softCover.ts`）
+- **核心引擎**：`page-flip` + `FlipBook` 封装（`src/core/FlipBook.ts`）+ `softCover` 补丁（`src/core/softCover.ts`）+ `sensitivity` 灵敏度与悬停抬角补丁（`src/core/sensitivity.ts`）+ `bookShell` 实体精装书壳与动态页厚层（`src/core/bookShell.ts`），并提供 `setZoom / zoomIn / zoomOut / toggleZoom / getView / hasNext / hasPrev` 等 Turn.js 对齐 API
 - **多框架适配**：原生 JS、Vue 3、React、Web Components，附带 `demo/` 原生静态演示页
 - **核心约束**：**不耦合 PDF 业务与 `frontend/` 应用逻辑**，作为独立组件库演进与发布。
 
@@ -66,11 +66,13 @@ flowchart LR
 
 | 文件 | 职责与状态归属 |
 | :--- | :--- |
-| `App.vue` | 根级编排：协调加载/错误状态、当前页码、目录抽屉与缩略图开关、全屏同步 |
+| `App.vue` | 根级编排：协调书架/打开/阅读/收起状态机（Turn.js 风格飞入飞出过渡）、加载/错误状态、当前页码、目录抽屉与缩略图开关、全屏同步 |
 | `composables/usePdfBook.ts` | 请求 `/api/pdf/meta`（带 `AbortController` 清理），推导适配的 `pageWidth` / `pageHeight` |
 | `composables/useFullscreen.ts` | 管理 `fullscreenchange` 事件监听与卸载清理 |
-| `components/TopBar.vue` | 顶栏展示书名、页数、目录入口与快捷键提示 |
-| `components/PdfBookStage.vue` | 封装独立 `openleaf/vue` `<FlipBook>`，使用键级 `reactive(new Set())` 维护当前页前后滑动窗口按需加载，内置内页书脊中缝纸张弯曲阴影与封面装订压痕效果，暴露 `first/prev/next/last/goTo/updateLayout` |
+| `components/BookshelfView.vue` | 书架首页视图：复刻 Turn.js 木质双层书架（`assets/wall-bookshelf.png`）、书籍悬停抬起微缩与打开/收起退场动画 |
+| `components/TurnCoverTransition.vue` | 复刻 Turn.js 3D 硬壳封面开合过渡层（`perspective: 2000px` + `rotateY(0deg ↔ -180deg)` + `translate/scale`），与书架缩放飞入/飞出完全同步，过渡结束后无缝交由 `PdfBookStage` 接管交互 |
+| `components/TopBar.vue` | 顶栏展示书名、页数、目录入口、快捷键提示与「返回书架」按钮 |
+| `components/PdfBookStage.vue` | 封装独立 `openleaf/vue` `<FlipBook>`（封面/封底采用参考模板硬壳翻合 `:soft-cover="false"`，内页保持软纸卷曲翻页），支持 Turn.js 风格精装书壳外框与随页码动态变化的左右书页厚度层（`pages-depth.png`），使用键级 `reactive(new Set())` 维护当前页前后滑动窗口按需加载，内置内页书脊中缝纸张弯曲阴影与封面装订压痕效果，暴露 `first/prev/next/last/goTo/turnTo/updateLayout/getSpreadRect` |
 | `components/OutlineDrawer.vue` | 侧边书签目录抽屉，使用 `computed` 实现关键字与页码过滤 |
 | `components/ThumbnailBar.vue` | 底部缩略图条，使用 `IntersectionObserver` 按可视区域懒加载 `?w=120` 缩略图 |
 | `components/BookToolbar.vue` | 底部悬浮控制栏（首/上/页码直达输入/下/末/目录/缩略图/全屏） |

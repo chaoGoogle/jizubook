@@ -3,10 +3,16 @@ import { reactive, useTemplateRef, watch } from 'vue';
 import { FlipBook, type FlipBookEventMap, type VueFlipBookExposed } from 'openleaf/vue';
 import type { PdfPageMeta } from '@/types/pdf';
 
-const { pages, pageWidth, pageHeight } = defineProps<{
+const {
+  pages,
+  pageWidth,
+  pageHeight,
+  visible = true,
+} = defineProps<{
   pages: readonly PdfPageMeta[];
   pageWidth: number;
   pageHeight: number;
+  visible?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -15,6 +21,7 @@ const emit = defineEmits<{
 }>();
 
 const flipBookRef = useTemplateRef<VueFlipBookExposed>('flipBook');
+const zoomWrapRef = useTemplateRef<HTMLElement>('zoomWrapEl');
 
 // 按页键级响应式集合：新增预加载页时只触发对应页的 v-if，不重渲染其它 341 页
 const hydratedPages = reactive(new Set<number>());
@@ -110,8 +117,43 @@ function goTo(pageIndex: number) {
   }
 }
 
+function turnTo(pageIndex: number) {
+  const total = pages.length;
+  if (total <= 0) return;
+  const target = Math.max(0, Math.min(total - 1, pageIndex));
+  hydrateAround(target);
+  flipBookRef.value?.turnTo(target);
+  emit('flip', { page: target, pageCount: total });
+}
+
+function toggleZoom(): boolean {
+  flipBookRef.value?.toggleZoom();
+  return (flipBookRef.value?.getZoom() ?? 1) > 1.01;
+}
+
+function zoomOut() {
+  flipBookRef.value?.zoomOut();
+}
+
 function updateLayout() {
   flipBookRef.value?.getInstance()?.update();
+}
+
+function getSpreadRect(): { left: number; top: number; width: number; height: number } | null {
+  const zoomEl = zoomWrapRef.value;
+  if (!zoomEl) return null;
+  const hostEl = zoomEl.querySelector<HTMLElement>('.ol-host');
+  const zoomRect = zoomEl.getBoundingClientRect();
+  const w = hostEl && hostEl.offsetWidth > 0 ? hostEl.offsetWidth : zoomRect.width;
+  const h = hostEl && hostEl.offsetHeight > 0 ? hostEl.offsetHeight : zoomRect.height;
+  const cx = zoomRect.left + zoomRect.width / 2;
+  const cy = zoomRect.top + zoomRect.height / 2;
+  return {
+    left: cx - w / 2,
+    top: cy - h / 2,
+    width: w,
+    height: h,
+  };
 }
 
 defineExpose({
@@ -120,13 +162,17 @@ defineExpose({
   next,
   last,
   goTo,
+  turnTo,
+  toggleZoom,
+  zoomOut,
   updateLayout,
+  getSpreadRect,
 });
 </script>
 
 <template>
-  <main class="stage">
-    <div class="book-wrap">
+  <main class="stage" :class="{ 'stage--hidden': !visible }">
+    <div ref="zoomWrapEl" class="book-wrap">
       <FlipBook
         ref="flipBook"
         :width="pageWidth"
@@ -136,11 +182,14 @@ defineExpose({
         :min-height="340"
         :max-height="1280"
         show-cover
-        soft-cover
+        :soft-cover="false"
+        book-shell
         auto-center
         fit-to-container
         peel-corner
-        :flipping-time="1000"
+        :flipping-time="750"
+        :flip-threshold="0.28"
+        :click-tolerance="14"
         keyboard
         wheel
         hash-sync
@@ -184,11 +233,17 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px max(12px, env(safe-area-inset-right)) calc(62px + env(safe-area-inset-bottom))
-    max(12px, env(safe-area-inset-left));
+  padding: 26px max(24px, env(safe-area-inset-right)) calc(74px + env(safe-area-inset-bottom))
+    max(24px, env(safe-area-inset-left));
+}
+
+.stage--hidden {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .book-wrap {
+  position: relative;
   width: 100%;
   height: 100%;
   display: flex;
@@ -197,6 +252,8 @@ defineExpose({
 }
 
 .book-wrap :deep(.ol-vue-container) {
+  position: relative;
+  z-index: 1;
   margin: 0 auto;
   width: 100%;
   height: 100%;
@@ -248,7 +305,7 @@ defineExpose({
   box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.14);
 }
 
-/* 封面/封底：保留精致的平装书脊压痕线，不施加过深的内页中缝阴影 */
+/* 封面/封底：保留精致的书脊压痕线，不施加过深的内页中缝阴影 */
 .pdf-page--cover.--right::after {
   background: linear-gradient(
     to right,
@@ -305,15 +362,15 @@ defineExpose({
 
 @media (max-width: 640px) {
   .stage {
-    padding: 8px max(8px, env(safe-area-inset-right)) calc(58px + env(safe-area-inset-bottom))
-      max(8px, env(safe-area-inset-left));
+    padding: 14px max(12px, env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
   }
 }
 
 @media (max-height: 520px) {
   .stage {
-    padding: 6px max(10px, env(safe-area-inset-right)) calc(50px + env(safe-area-inset-bottom))
-      max(10px, env(safe-area-inset-left));
+    padding: 8px max(12px, env(safe-area-inset-right)) calc(52px + env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
   }
 }
 </style>
