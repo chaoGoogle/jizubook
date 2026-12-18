@@ -15,6 +15,7 @@ const {
 
 const emit = defineEmits<{
   toggleOutline: [];
+  openCpuLab: [];
   back: [];
 }>();
 </script>
@@ -40,6 +41,30 @@ const emit = defineEmits<{
     </div>
     <div class="topbar-right">
       <div class="hint">拖动页角 / 点击页面 / ← → 键 / 滚轮翻页</div>
+      <button
+        type="button"
+        class="cpu-lab-btn"
+        title="进入 3D CPU 虚拟实验室"
+        aria-label="进入 3D CPU 虚拟实验室"
+        @click="emit('openCpuLab')"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="4" y="4" width="16" height="16" rx="2" />
+          <rect x="9" y="9" width="6" height="6" />
+          <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />
+        </svg>
+        <span>3D CPU 实验室</span>
+      </button>
       <button
         v-if="showBack"
         type="button"
@@ -115,6 +140,34 @@ const emit = defineEmits<{
   align-items: center;
   gap: 12px;
   flex: none;
+}
+
+.cpu-lab-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid rgba(37, 132, 230, 0.42);
+  border-radius: 6px;
+  background: linear-gradient(135deg, rgba(12, 34, 72, 0.9), rgba(20, 62, 128, 0.85));
+  color: #e6f4ff;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(14, 72, 168, 0.22);
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.cpu-lab-btn svg {
+  color: #5eead4;
+}
+
+.cpu-lab-btn:hover {
+  background: linear-gradient(135deg, rgba(18, 52, 108, 0.95), rgba(28, 86, 174, 0.92));
+  border-color: rgba(78, 198, 255, 0.85);
+  box-shadow: 0 2px 12px rgba(32, 148, 255, 0.36);
 }
 
 .back-btn {

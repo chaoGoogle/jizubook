@@ -22,6 +22,7 @@ const {
 
 const emit = defineEmits<{
   open: [];
+  openCpuLab: [];
 }>();
 
 const thumbRef = useTemplateRef<HTMLElement>('thumbEl');
@@ -91,6 +92,32 @@ defineExpose({
           </div>
         </div>
         <div class="suggestion">↑ 点击书架上的书籍开始阅读</div>
+        <div class="lab-entry-wrap">
+          <button
+            type="button"
+            class="lab-entry-btn"
+            @click="emit('openCpuLab')"
+          >
+            <span class="lab-entry-icon" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="4" y="4" width="16" height="16" rx="2.5" />
+                <rect x="9" y="9" width="6" height="6" />
+                <path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />
+              </svg>
+            </span>
+            <span class="lab-entry-text">3D 虚拟实验室 · CPU 拆解</span>
+            <span class="lab-entry-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -230,6 +257,59 @@ defineExpose({
   color: #6b7280;
   text-align: center;
   line-height: 32px;
+}
+
+.lab-entry-wrap {
+  margin-top: 6px;
+  display: flex;
+  justify-content: center;
+}
+
+.lab-entry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 168, 255, 0.55);
+  background: linear-gradient(135deg, rgba(10, 26, 56, 0.92), rgba(14, 42, 88, 0.88));
+  color: #eef6ff;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  box-shadow:
+    0 4px 16px rgba(10, 40, 96, 0.28),
+    0 0 14px rgba(56, 189, 248, 0.22);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.lab-entry-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(98, 212, 255, 0.92);
+  box-shadow:
+    0 8px 22px rgba(14, 60, 140, 0.38),
+    0 0 22px rgba(56, 189, 248, 0.42);
+}
+
+.lab-entry-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #5eead4;
+  filter: drop-shadow(0 0 6px rgba(72, 218, 255, 0.75));
+}
+
+.lab-entry-arrow {
+  color: #7dd3fc;
+  transition: transform 0.18s ease;
+}
+
+.lab-entry-btn:hover .lab-entry-arrow {
+  transform: translateX(3px);
 }
 
 /* 居中书架退场动画：向中心微缩淡出 */

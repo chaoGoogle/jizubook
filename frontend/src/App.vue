@@ -11,8 +11,9 @@ import PdfBookStage from '@/components/PdfBookStage.vue';
 import ThumbnailBar from '@/components/ThumbnailBar.vue';
 import TopBar from '@/components/TopBar.vue';
 import TurnCoverTransition, { type SpreadRect } from '@/components/TurnCoverTransition.vue';
+import CpuLabView from '@/components/cpu-lab/CpuLabView.vue';
 
-type ViewMode = 'shelf' | 'opening' | 'reader' | 'closing';
+type ViewMode = 'shelf' | 'opening' | 'reader' | 'closing' | 'cpu-lab';
 
 const { meta, loading, error, pageWidth, pageHeight, reload } = usePdfBook();
 
@@ -20,6 +21,7 @@ const stageRef = useTemplateRef<InstanceType<typeof PdfBookStage>>('stage');
 const shelfRef = useTemplateRef<InstanceType<typeof BookshelfView>>('shelf');
 
 const viewMode = shallowRef<ViewMode>('shelf');
+const previousModeBeforeLab = shallowRef<'shelf' | 'reader'>('shelf');
 const barsVisible = shallowRef(false);
 const shelfNoTransition = shallowRef(false);
 const shelfNoTransform = shallowRef(false);
@@ -61,12 +63,29 @@ function onWindowKeydown(e: KeyboardEvent) {
   }
 }
 
+function onHashChange() {
+  if (window.location.hash === '#cpu-lab') {
+    if (viewMode.value !== 'cpu-lab') {
+      previousModeBeforeLab.value = viewMode.value === 'reader' ? 'reader' : 'shelf';
+      viewMode.value = 'cpu-lab';
+    }
+  } else if (viewMode.value === 'cpu-lab') {
+    viewMode.value = previousModeBeforeLab.value;
+  }
+}
+
 onMounted(() => {
   window.addEventListener('keydown', onWindowKeydown, true);
+  window.addEventListener('hashchange', onHashChange);
+  if (window.location.hash === '#cpu-lab') {
+    previousModeBeforeLab.value = 'shelf';
+    viewMode.value = 'cpu-lab';
+  }
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onWindowKeydown, true);
+  window.removeEventListener('hashchange', onHashChange);
   clearTimers();
 });
 
@@ -107,9 +126,12 @@ const studioBackdropStyle = computed(() => ({
 }));
 
 watch(
-  title,
-  (val) => {
-    document.title = `仿真翻页书 · ${val}`;
+  [title, viewMode],
+  ([val, mode]) => {
+    document.title =
+      mode === 'cpu-lab'
+        ? '计算机组成原理 · 3D 虚拟实验室'
+        : `仿真翻页书 · ${val}`;
   },
   { immediate: true }
 );
@@ -243,6 +265,23 @@ function jumpToPage(pageIndex: number) {
 function toggleZoom() {
   isZoomed.value = stageRef.value?.toggleZoom() ?? false;
 }
+
+function openCpuLab() {
+  if (viewMode.value === 'cpu-lab') return;
+  previousModeBeforeLab.value = viewMode.value === 'reader' ? 'reader' : 'shelf';
+  viewMode.value = 'cpu-lab';
+  if (window.location.hash !== '#cpu-lab') {
+    window.history.pushState(null, '', '#cpu-lab');
+  }
+}
+
+function closeCpuLab() {
+  if (viewMode.value !== 'cpu-lab') return;
+  viewMode.value = previousModeBeforeLab.value;
+  if (window.location.hash === '#cpu-lab') {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+}
 </script>
 
 <template>
@@ -262,6 +301,7 @@ function toggleZoom() {
         :outline-open="outlineOpen"
         :show-back="pages.length > 0"
         @toggle-outline="outlineOpen = !outlineOpen"
+        @open-cpu-lab="openCpuLab"
         @back="closeBook"
       />
     </div>
@@ -290,6 +330,7 @@ function toggleZoom() {
         :no-transition="shelfNoTransition"
         :no-transform="shelfNoTransform"
         @open="openBook"
+        @open-cpu-lab="openCpuLab"
       />
 
       <PdfBookStage
@@ -358,6 +399,8 @@ function toggleZoom() {
         @toggle-fullscreen="toggleFullscreen"
       />
     </div>
+
+    <CpuLabView v-if="viewMode === 'cpu-lab'" @back="closeCpuLab" />
   </div>
 </template>
 
