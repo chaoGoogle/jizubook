@@ -56,3 +56,21 @@ bun run frontend:build
 # 4. 真实无头 Chrome 端到端自动化测试
 bun run e2e
 ```
+
+## 5. Git 双远程推送规范（GitHub + Gitee）
+
+本仓库同时配置了 GitHub（`origin`）与 Gitee（`gitee`）两个远程仓库，注意**默认分支名不同**：
+
+- **GitHub（`origin`）**：默认分支为 `main`
+- **Gitee（`gitee`）**：默认分支（`HEAD`）为 `master`
+
+推送代码时必须注意分支映射，避免只推到 Gitee 的 `main` 而导致 `master` 滞后：
+
+```bash
+# 推送到 GitHub
+git push origin main
+
+# 推送到 Gitee（默认分支为 master，必要时同步更新 main）
+git push gitee main:master
+git push gitee main
+```
