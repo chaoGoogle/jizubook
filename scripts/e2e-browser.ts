@@ -211,7 +211,7 @@ async function main() {
     const shelfState = await cdp.eval(`(() => {
       const shelfBook = document.querySelector('.shelf-book');
       const barsVisible = Boolean(document.querySelector('.bar-fade--visible'));
-      const title = document.querySelector('.book-title')?.textContent?.trim() || '';
+      const title = shelfBook?.getAttribute('aria-label') || '';
       return {
         hasShelfBook: Boolean(shelfBook),
         barsVisible,

@@ -4,7 +4,6 @@ import wallBookshelfUrl from '@/assets/wall-bookshelf.png';
 
 const {
   title,
-  pageCount,
   coverUrl,
   aspectRatio = 0.7,
   isPreview = false,
@@ -13,7 +12,6 @@ const {
   noTransform = false,
 } = defineProps<{
   title: string;
-  pageCount: number;
   coverUrl: string;
   aspectRatio?: number;
   isPreview?: boolean;
@@ -61,21 +59,6 @@ defineExpose({
     aria-label="书架"
   >
     <div class="shelf-center">
-      <div class="details">
-        <span class="badge">OpenLeaf · 仿真翻页阅读器</span>
-        <h1 class="book-title">{{ title }}</h1>
-        <ul class="feature-list">
-          <li class="feature-item">高清 PDF 全文 · 共 {{ pageCount }} 页</li>
-          <li class="feature-item">物理软封面卷曲与书脊中缝光影</li>
-          <li class="feature-item">支持拖拽页角、目录检索与缩略图跳转</li>
-        </ul>
-        <div class="actions">
-          <button type="button" class="open-btn" @click="emit('open')">
-            开始阅读
-          </button>
-        </div>
-      </div>
-
       <div class="bookshelf">
         <div class="shelf">
           <div class="shelf-row shelf-row--1">
@@ -88,7 +71,7 @@ defineExpose({
                   class="shelf-book"
                   :class="{ 'shelf-book--hidden': bookHidden }"
                   :style="thumbSizeStyle"
-                  :aria-label="`打开《${title}》`"
+                  :aria-label="`打开${title}`"
                   @click="emit('open')"
                 >
                   <img
@@ -107,7 +90,7 @@ defineExpose({
             <div class="shelf-wood" :style="shelfWoodStyle"></div>
           </div>
         </div>
-        <div class="suggestion">↑ 点击书架上的书籍或「开始阅读」打开书本</div>
+        <div class="suggestion">↑ 点击书架上的书籍开始阅读</div>
       </div>
     </div>
   </section>
@@ -127,100 +110,16 @@ defineExpose({
 }
 
 .shelf-center {
-  width: min(1000px, 100%);
+  width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 48px;
-}
-
-.details {
-  flex: 1;
-  min-width: 0;
-  max-width: 440px;
-  color: #2c3440;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
-  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
-}
-
-.badge {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: rgba(98, 132, 60, 0.12);
-  border: 1px solid rgba(98, 132, 60, 0.28);
-  color: #4b6b29;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.4px;
-}
-
-.book-title {
-  margin: 18px 0 16px;
-  font-size: clamp(26px, 3.2vw, 36px);
-  font-weight: 600;
-  line-height: 1.25;
-  color: #252b34;
-}
-
-.feature-list {
-  list-style: none;
-  margin: 0 0 28px;
-  padding: 0;
-}
-
-.feature-item {
-  position: relative;
-  padding-left: 20px;
-  font-size: 15px;
-  line-height: 30px;
-  color: #4b5563;
-}
-
-.feature-item::before {
-  content: '✓';
-  position: absolute;
-  left: 0;
-  color: #5b7e32;
-  font-weight: 700;
-}
-
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.open-btn {
-  padding: 9px 28px;
-  border: 1px solid #4d682b;
-  border-radius: 22px;
-  background: linear-gradient(180deg, #82a353 0%, #62843c 50%, #5b7e32 51%, #476928 100%);
-  box-shadow: inset 0 1px 1px #9ecf7a, inset 0 -1px 1px #355828, 0 3px 10px rgba(0, 0, 0, 0.2);
-  color: #fff;
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: 0.5px;
-  text-shadow: 0 -1px 0 #3d561f;
-  cursor: pointer;
-  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
-}
-
-.open-btn:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-  box-shadow: inset 0 1px 1px #9ecf7a, inset 0 -1px 1px #355828, 0 5px 14px rgba(0, 0, 0, 0.25);
-}
-
-.open-btn:active {
-  transform: translateY(0);
-  background: linear-gradient(180deg, #577330 0%, #4c5b35 100%);
+  justify-content: center;
 }
 
 .bookshelf {
   flex: none;
   width: 426px;
-  transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+  transition: transform 0.95s ease, opacity 0.8s ease;
 }
 
 .shelf {
@@ -333,55 +232,22 @@ defineExpose({
   line-height: 32px;
 }
 
-/* Turn.js 经典退场动画：左侧文字右移微缩淡出，右侧书架左移半缩淡出 */
+/* 居中书架退场动画：向中心微缩淡出 */
 .shelf-stage--preview {
   pointer-events: none;
 }
 
-.shelf-stage--preview .details {
-  opacity: 0;
-  transform: translate3d(20px, 0, 0) scale3d(0.9, 0.9, 1);
-}
-
 .shelf-stage--preview .bookshelf {
   opacity: 0;
-  transform: translate3d(-100px, 0, 0) scale3d(0.5, 0.5, 1);
+  transform: scale3d(0.6, 0.6, 1);
 }
 
-.shelf-stage--no-transition .details,
 .shelf-stage--no-transition .bookshelf {
   transition: none !important;
 }
 
 .shelf-stage--no-transform .bookshelf {
   transform: scale3d(1, 1, 1) !important;
-}
-
-@media (max-width: 900px) {
-  .shelf-center {
-    flex-direction: column;
-    justify-content: center;
-    gap: 24px;
-    text-align: center;
-  }
-
-  .details {
-    max-width: 100%;
-  }
-
-  .feature-list {
-    display: inline-block;
-    text-align: left;
-    margin-bottom: 20px;
-  }
-
-  .actions {
-    justify-content: center;
-  }
-
-  .bookshelf {
-    transform-origin: center top;
-  }
 }
 
 @media (max-width: 480px) {

@@ -26,6 +26,7 @@ const shelfNoTransform = shallowRef(false);
 
 const transitionMode = shallowRef<'opening' | 'closing'>('opening');
 const transitionStarted = shallowRef(false);
+const transitionAlreadyClosed = shallowRef(false);
 const transitionRect = shallowRef<SpreadRect | null>(null);
 const transitionTransform = shallowRef('');
 
@@ -154,6 +155,7 @@ async function openBook() {
   transitionRect.value = spreadRect;
   transitionTransform.value = startTransform;
   transitionMode.value = 'opening';
+  transitionAlreadyClosed.value = false;
   transitionStarted.value = false;
   viewMode.value = 'opening';
 
@@ -198,13 +200,17 @@ async function closeBook() {
   shelfNoTransform.value = false;
   await nextTick();
 
-  // 切换到 3D 硬壳合书层，后台静默复位 FlipBook 到封面
+  // 若当前已经合上在封面（page === 0），直接保持合拢态飞回书架，不再重演开书再合书动画
+  const isAlreadyClosed = currentPage.value === 0;
   transitionRect.value = spreadRect;
   transitionTransform.value = targetTransform;
   transitionMode.value = 'closing';
+  transitionAlreadyClosed.value = isAlreadyClosed;
   transitionStarted.value = false;
   viewMode.value = 'closing';
-  stageRef.value?.turnTo(0);
+  if (!isAlreadyClosed) {
+    stageRef.value?.turnTo(0);
+  }
 
   await nextTick();
   void document.body.offsetHeight;
@@ -277,7 +283,6 @@ function toggleZoom() {
         ref="shelf"
         class="shelf-layer"
         :title="title"
-        :page-count="pageCount"
         :cover-url="coverUrl"
         :aspect-ratio="aspectRatio"
         :is-preview="isPreview"
@@ -303,6 +308,7 @@ function toggleZoom() {
         :active="transitionActive"
         :mode="transitionMode"
         :started="transitionStarted"
+        :already-closed="transitionAlreadyClosed"
         :host-rect="transitionRect"
         :fly-transform="transitionTransform"
         :front-cover-url="frontCoverFullUrl"

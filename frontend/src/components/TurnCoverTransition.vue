@@ -13,6 +13,7 @@ const {
   active,
   mode,
   started,
+  alreadyClosed = false,
   hostRect,
   flyTransform,
   frontCoverUrl,
@@ -22,6 +23,7 @@ const {
   active: boolean;
   mode: 'opening' | 'closing';
   started: boolean;
+  alreadyClosed?: boolean;
   hostRect: SpreadRect | null;
   flyTransform: string;
   frontCoverUrl: string;
@@ -31,14 +33,16 @@ const {
 
 const zoomStyle = computed(() => {
   if (!hostRect) return undefined;
-  const transform =
-    mode === 'opening'
-      ? started
-        ? 'translate3d(0px, 0px, 0px) scale(1)'
-        : flyTransform
-      : started
-        ? flyTransform
-        : 'translate3d(0px, 0px, 0px) scale(1)';
+  let transform: string;
+  if (mode === 'opening') {
+    transform = started ? 'translate3d(0px, 0px, 0px) scale(1)' : flyTransform;
+  } else if (alreadyClosed) {
+    // 书本已处于合上封面居中态：右半侧封面需先左移 width/4 对齐居中封面，再直接飞回书架
+    const centeredClosed = `translate3d(${(-hostRect.width / 4).toFixed(1)}px, 0px, 0px) scale(1)`;
+    transform = started ? flyTransform : centeredClosed;
+  } else {
+    transform = started ? flyTransform : 'translate3d(0px, 0px, 0px) scale(1)';
+  }
 
   return {
     left: `${hostRect.left}px`,
@@ -50,14 +54,15 @@ const zoomStyle = computed(() => {
 });
 
 const leafStyle = computed(() => {
-  const angle =
-    mode === 'opening'
-      ? started
-        ? -180
-        : 0
-      : started
-        ? 0
-        : -180;
+  let angle: number;
+  if (mode === 'opening') {
+    angle = started ? -180 : 0;
+  } else if (alreadyClosed) {
+    // 书本已合上：保持 0deg 合拢态直接飞回书架，不再重新打开
+    angle = 0;
+  } else {
+    angle = started ? 0 : -180;
+  }
 
   return {
     transform: `rotateY(${angle}deg)`,
@@ -76,8 +81,8 @@ const depthStyle = computed(() => ({
       :class="{ 'turn-zoom--animate': started }"
       :style="zoomStyle"
     >
-      <!-- 右半侧底层书页与书页厚度（打开时被封面盖住，随封面 3D 翻开逐渐露出） -->
-      <div class="turn-right-base">
+      <!-- 右半侧底层书页与书页厚度（已合上返回书架时不显示，打开/合书时随 3D 封面显隐） -->
+      <div v-if="!(mode === 'closing' && alreadyClosed)" class="turn-right-base">
         <div class="turn-right-board"></div>
         <div class="turn-right-depth" :style="depthStyle"></div>
         <img class="turn-img" :src="rightPageUrl" alt="" draggable="false" />
